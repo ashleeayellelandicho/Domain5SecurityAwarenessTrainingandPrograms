@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IS Audit: Security Awareness Practice</title>
+    <style>
+        :root { --primary: #2563eb; --success: #059669; --error: #dc2626; --bg: #f8fafc; --card: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: #1e293b; line-height: 1.6; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .progress-bar { height: 10px; background: #e2e8f0; border-radius: 5px; margin-bottom: 20px; overflow: hidden; }
+        #progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s; }
+        .card { background: var(--card); padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .question { font-size: 1.2rem; font-weight: 600; margin-bottom: 20px; }
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        button.option { padding: 15px; border: 2px solid #e2e8f0; border-radius: 8px; background: white; cursor: pointer; text-align: left; font-size: 1rem; transition: all 0.2s; }
+        button.option:hover:not(:disabled) { border-color: var(--primary); background: #f0f7ff; }
+        button.correct { background: #dcfce7 !important; border-color: var(--success) !important; color: #166534; }
+        button.wrong { background: #fee2e2 !important; border-color: var(--error) !important; color: #991b1b; }
+        .feedback { margin-top: 20px; padding: 15px; border-radius: 8px; display: none; font-weight: 500; }
+        .controls { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+        #next-btn { padding: 10px 25px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        #next-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header style="text-align: center; margin-bottom: 20px;">
+        <h1>Security Awareness MCQ Practice</h1>
+        <p>Based on NIST 800-16 and ISACA Standards</p>
+    </header>
+
+    <div id="quiz-section">
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+        <div class="card">
+            <div id="question-text" class="question"></div>
+            <div id="options-container" class="options"></div>
+            <div id="feedback-area" class="feedback"></div>
+        </div>
+        <div class="controls">
+            <span>Question <span id="q-current">1</span> of 50</span>
+            <button id="next-btn" onclick="nextQuestion()" disabled>Next Question</button>
+        </div>
+    </div>
+
+    <div id="result-section" class="card hidden" style="text-align: center;">
+        <h2>Quiz Complete!</h2>
+        <p style="font-size: 2rem; font-weight: bold;">Score: <span id="final-score">0</span> / 50</p>
+        <button onclick="location.reload()" style="padding: 10px 20px; cursor: pointer;">Restart Quiz</button>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    { q: "Which activity BEST represents 'Security Education'?", a: "C", options: { A: "Annual phishing module", B: "Firewall workshop for admins", C: "Seminar for Board on strategic cyber threat implications", D: "Simulated social engineering campaign" } },
+    { q: "According to NIST SP 800-16, what is the PRIMARY objective of 'Security Training'?", a: "A", options: { A: "Produce relevant security skills and competencies", B: "Recognize concerns and respond accordingly", C: "Deep theoretical understanding", D: "Focus attention on importance of security" } },
+    { q: "How should an auditor classify a lab on 'Input Validation and SQL Injection Prevention' for developers?", a: "D", options: { A: "Security Awareness", B: "Professional Development", C: "Security Education", D: "Security Training" } },
+    { q: "Risk of an 'Advanced Cryptography' course for non-technical admin staff?", a: "B", options: { A: "Outdated material", B: "Fails to align instruction level with audience roles", C: "High cost", D: "No final exam" } },
+    { q: "Which level reinforces 'What' and 'Why' to change organizational culture?", a: "B", options: { A: "Security Training", B: "Security Awareness", C: "Security Education", D: "Security Governance" } },
+    { q: "Primary risk of launching a program without a risk/needs assessment?", a: "B", options: { A: "Low engagement", B: "Overspending on low-risk areas; neglecting high-risk gaps", C: "LMS incompatibility", D: "Low morale" } },
+    { q: "Which action should be performed FIRST when establishing a program?", a: "C", options: { A: "Select phishing vendor", B: "Draft curriculum", C: "Conduct gap analysis of behaviors vs. desired posture", D: "Employee interest survey" } },
+    { q: "BEST indicator of senior management commitment?", a: "D", options: { A: "CISO endorsement email", B: "Executives are exempt from training", C: "Newsletter mentions", D: "Security metrics in the Board's balanced scorecard" } },
+    { q: "Employees sharing passwords for workflow suggests a failure in:", a: "B", options: { A: "Technical complexity", B: "Aligning objectives with business processes", C: "Personnel vetting", D: "Policy strictness" } },
+    { q: "Who is ULTIMATELY accountable for program effectiveness?", a: "B", options: { A: "CISO", B: "Board of Directors / Senior Management", C: "HR Director", D: "IT Steering Committee" } },
+    { q: "Materials not updated in 3 years indicates a missed trigger in:", a: "B", options: { A: "Org chart changes", B: "AUP updates and evolving threat landscape", C: "LMS version releases", D: "Budget cuts" } },
+    { q: "Learning objectives should be directly mapped to:", a: "B", options: { A: "News headlines", B: "Security policies and standards", C: "IT staff preferences", D: "Context-free best practices" } },
+    { q: "Appropriate strategy for high turnover in customer service?", a: "B", options: { A: "Annual year-end training", B: "Training in new hire orientation", C: "Peer coaching", D: "Restricting internet" } },
+    { q: "Concern if IT manages awareness without Legal, HR, or Compliance input?", a: "C", options: { A: "Lack of depth", B: "IT workload", C: "Failure to address regulatory/personnel implications", D: "Training duration" } },
+    { q: "What represents a 'Gap Analysis' in awareness governance?", a: "B", options: { A: "Cost comparison", B: "Difference between current culture and desired state", C: "Completion count", D: "Response time measurement" } },
+    { q: "Most critical topic for software developers?", a: "C", options: { A: "Whaling recognition", B: "Dumpster diving", C: "Secure coding and OWASP Top 10", D: "Reporting lost badges" } },
+    { q: "Who should receive specialized 'Whaling' and 'BEC' training?", a: "C", options: { A: "Entry-level staff", B: "System admins", C: "Senior Executives and Finance staff", D: "Security guards" } },
+    { q: "Risk of sending the same video to everyone (receptionist to admin)?", a: "B", options: { A: "Video length", B: "High-risk roles miss role-specific threat instruction", C: "License costs", D: "Accessibility" } },
+    { q: "Primary focus for Finance/Accounts Payable training?", a: "B", options: { A: "SQL Injection", B: "Wire transfer fraud and invoice manipulation", C: "Tailgating", D: "Public Wi-Fi MitM" } },
+    { q: "Universal Baseline topic for ALL employees?", a: "C", options: { A: "Firewall config", B: "Malware forensics", C: "Social engineering recognition and clean desk policy", D: "Pen-testing" } },
+    { q: "Most relevant topic for HR department data handling?", a: "A", options: { A: "PII protection and privacy laws", B: "DoS mitigation", C: "ICS security", D: "Internal API security" } },
+    { q: "SMS from 'CEO' asking for gift cards is:", a: "B", options: { A: "Vishing", B: "Smishing", C: "Pharming", D: "Whaling" } },
+    { q: "Attacker using a telephone call to manipulate staff is:", a: "B", options: { A: "Spear Phishing", B: "Vishing", C: "Shoulder Surfing", D: "Dumpster Diving" } },
+    { q: "Holding a secure door for an unbadged delivery person is:", a: "A", options: { A: "Tailgating / Piggybacking", B: "Mantrap failure", C: "Badge cloning", D: "Pretexting" } },
+    { q: "Reports found in a recycle bin indicate a need to reinforce:", a: "B", options: { A: "Clear Screen", B: "Clean Desk Policy and Document Disposal", C: "Insider Threat", D: "Data Classification" } },
+    { q: "Procedural countermeasure to prevent Vishing at a helpdesk?", a: "B", options: { A: "No-Hang-Up policy", B: "Callback to a verified internal number", C: "Chat bots only", D: "Call duration metrics" } },
+    { q: "Customized email to a DBA referencing a conference is:", a: "B", options: { A: "Spraying", B: "Spear Phishing", C: "Phishing", D: "Water-holing" } },
+    { q: "Why is awareness training required even with robust technical filters?", a: "A", options: { A: "Humans are the last line of defense; technical controls aren't 100%", B: "Cheaper than software", C: "Attacks are only physical", D: "Required by regulation regardless of effectiveness" } },
+    { q: "Best immediate action for employees who click simulated links?", a: "C", options: { A: "Termination", B: "Public shaming", C: "Just-in-time corrective training", D: "Block email access" } },
+    { q: "Most effective delivery method to avoid workflow disruption?", a: "B", options: { A: "2-hour annual video", B: "Micro-learning modules (1-3 mins) periodically", C: "Offsite seminar", D: "50-page policy document" } },
+    { q: "Primary benefit of 'Gamification' in a program?", a: "C", options: { A: "Reduces cost", B: "Ensures 100% compliance", C: "Increases engagement and fosters culture", D: "Replaces technical controls" } },
+    { q: "Risk of identical phishing scenarios every month?", a: "A", options: { A: "Users memorize the simulation (false sense of security)", B: "Software costs", C: "Difficulty for new hires", D: "IT boredom" } },
+    { q: "What is the 'Teachable Moment' concept?", a: "B", options: { A: "Punishment after breach", B: "Instant feedback after failing a simulation", C: "Quarterly newsletter", D: "100% exam score" } },
+    { q: "Best metric for behavioral change?", a: "C", options: { A: "CBT completion rate", B: "Poster count", C: "Increase in phishing reports to helpdesk", D: "Quiz scores" } },
+    { q: "Click rate dropped 25% to 5%, but reporting rate is 0%. Interpretation?", a: "D", options: { A: "Highly effective", B: "Gateway blockage", C: "Strong culture", D: "Scenarios are too easy" } },
+    { q: "100% compliance but DLP shows increase in unauthorized uploads. Conclusion?", a: "A", options: { A: "Compliant but ineffective at specific risks", B: "DLP false positives", C: "Need higher frequency", D: "Malicious employees" } },
+    { q: "Which represents the 'Human Firewall' in KPIs?", a: "B", options: { A: "Low password reset tickets", B: "High rate of users reporting suspicious activity", C: "High exam pass rate", D: "IT budget reduction" } },
+    { q: "Audit procedure providing BEST qualitative evidence of culture?", a: "B", options: { A: "Attendance logs", B: "Interviews/focus groups with random employees", C: "Signed AUP check", D: "LMS config check" } },
+    { q: "Phishing click rates fluctuate wildly (5% to 40%). Likely cause?", a: "A", options: { A: "Varying difficulty of scenarios", B: "Seasonal depression", C: "Server failure", D: "Internet speed" } },
+    { q: "Why is 'Time to Report' a critical metric?", a: "B", options: { A: "IT response speed", B: "Measures speed of threat recognition and mitigation", C: "Productivity tracking", D: "PCI DSS requirement" } },
+    { q: "Finding of GREATEST concern to an auditor?", a: "B", options: { A: "Missing remote worker module", B: "Senior management doesn't receive effectiveness reports", C: "External content vendor", D: "Low optional module completion" } },
+    { q: "Which is a 'Behavior' metric in the KAB model?", a: "C", options: { A: "Agreement survey", B: "Quiz scores", C: "Reduction in unencrypted laptop usage", D: "Attendance sheet" } },
+    { q: "Which 'Completeness' test should be performed FIRST?", a: "B", options: { A: "Content accuracy review", B: "Compare HR active list vs LMS completion list", C: "CISO budget interview", D: "Employee satisfaction survey" } },
+    { q: "Unlocked PCs found despite 100% training completion. Conclusion?", a: "C", options: { A: "Locks failing", B: "Cleaning staff error", C: "Training ineffective for behavioral application", D: "Policy outdated" } },
+    { q: "Best recommendation for 'Repeat Offenders' in phishing?", a: "B", options: { A: "Revoke internet", B: "Review accountability framework/remedial training tracking", C: "Lower difficulty", D: "Aggressive filters" } },
+    { q: "Primary attribute of 'Relevance' in content?", a: "C", options: { A: "HD graphics", B: "Global news", C: "Modules explain internal policies", D: "Short duration" } },
+    { q: "Why is R&D's low completion rate (60%) an executive finding?", a: "B", options: { A: "They are technical", B: "They handle high-value IP; lack of training is high-risk", C: "Averages", D: "Managerial obstruction" } },
+    { q: "PCI DSS 12.6 requirement beyond annual training?", a: "B", options: { A: "80% exam score", B: "Written/electronic policy acknowledgment", C: "Quarterly phishing", D: "Password changes" } },
+    { q: "GDPR role requiring specialized 'expert knowledge' training?", a: "B", options: { A: "CISO", B: "Data Protection Officer (DPO)", C: "Network Admin", D: "HR Director" } },
+    { q: "Impact of omitting PHI handling in healthcare sector training?", a: "B", options: { A: "Still compliant", B: "Risk of regulatory fines and legal sanctions", C: "Negligible", D: "Self-research" } }
+];
+
+let currentIdx = 0;
+let score = 0;
+let answered = false;
+
+function loadQuestion() {
+    answered = false;
+    const q = quizData[currentIdx];
+    document.getElementById("q-current").innerText = currentIdx + 1;
+    document.getElementById("question-text").innerText = q.q;
+    document.getElementById("next-btn").disabled = true;
+    document.getElementById("feedback-area").style.display = "none";
+    
+    const container = document.getElementById("options-container");
+    container.innerHTML = "";
+    
+    for (let key in q.options) {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.innerHTML = `<strong>${key}:</strong> ${q.options[key]}`;
+        btn.onclick = () => checkAnswer(key, btn);
+        container.appendChild(btn);
+    }
+    updateProgress();
+}
+
+function checkAnswer(choice, btn) {
+    if (answered) return;
+    answered = true;
+    const correct = quizData[currentIdx].a;
+    const feedback = document.getElementById("feedback-area");
+    feedback.style.display = "block";
+    
+    if (choice === correct) {
+        btn.classList.add("correct");
+        feedback.innerHTML = "<strong>Correct!</strong> Well done.";
+        feedback.style.background = "#dcfce7";
+        score++;
+    } else {
+        btn.classList.add("wrong");
+        feedback.innerHTML = `<strong>Incorrect.</strong> The correct answer was <strong>${correct}</strong>.`;
+        feedback.style.background = "#fee2e2";
+        Array.from(document.getElementsByClassName("option")).forEach(b => {
+            if (b.innerText.startsWith(correct)) b.classList.add("correct");
+        });
+    }
+    document.getElementById("next-btn").disabled = false;
+}
+
+function nextQuestion() {
+    currentIdx++;
+    if (currentIdx < quizData.length) loadQuestion();
+    else showResults();
+}
+
+function updateProgress() {
+    const progress = (currentIdx / quizData.length) * 100;
+    document.getElementById("progress-fill").style.width = `${progress}%`;
+}
+
+function showResults() {
+    document.getElementById("quiz-section").classList.add("hidden");
+    document.getElementById("result-section").classList.remove("hidden");
+    document.getElementById("final-score").innerText = score;
+}
+
+loadQuestion();
+</script>
+</body>
+</html>
